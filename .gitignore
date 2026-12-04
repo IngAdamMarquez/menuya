@@ -1,0 +1,21 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+tmp/
+
+# Secretos: solo se versiona .env.example
+.env
+.env.*
+!.env.example
+
+# Subidas locales y resultados de tests
+backend/storage/
+playwright-report/
+test-results/
+coverage/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
