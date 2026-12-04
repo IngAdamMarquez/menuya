@@ -35,7 +35,8 @@ recarga el menú.
 
 ### **0.4. URL del proyecto:**
 
-Aún sin desplegar (Entrega 1). Existe una **landing previa del producto, sin backend**, que fija la
+Aún sin desplegar (Entrega 1). La URL prevista es **`menuya.adamarquez.com`**
+([2.4](#24-infraestructura-y-despliegue)). Existe una **landing previa del producto, sin backend**, que fija la
 propuesta de valor y el diseño de partida: [adamarquez.com/MenuYa](https://adamarquez.com/MenuYa/) ·
 [maqueta del panel](https://adamarquez.com/MenuYa/admin.html) ·
 [maqueta del menú público](https://adamarquez.com/MenuYa/menu.html).
@@ -164,7 +165,7 @@ puede recorrer el flujo completo **sin clave de API y sin coste**.
 | **Diseño** | Arquitectura, modelo de datos, API, historias y tickets, a partir de las maquetas; revisión adversarial de la coherencia entre ellos | ✅ Hecho |
 | **Implementación** | Claude Code con `CLAUDE.md` del repo, un cambio por ticket | ⏳ Entrega 2 |
 | **Pruebas** | TDD: el test que falla como especificación para el agente; E2E con Playwright | ⏳ Entrega 2 |
-| **Despliegue** | CI en GitHub Actions y `Dockerfile` asistidos | ⏳ Entrega final |
+| **Despliegue** | El agente revisó en el navegador si mi hosting actual (cPanel) podía alojar el MVP: no puede, así que solo aportará el DNS ([2.4](#24-infraestructura-y-despliegue)). Después, CI en GitHub Actions y `Dockerfile` asistidos | 🟡 Hosting revisado · resto en la Entrega final |
 | **Mantenimiento** | **Evals de la extracción** con cartas de prueba, para medir cada cambio de prompt o de modelo | ⏳ Entrega final |
 
 Y además **dentro del producto**: la extracción de la carta es una llamada a un LLM con salida
@@ -334,13 +335,16 @@ menuya/
 
 ### **2.4. Infraestructura y despliegue**
 
-> ⏳ **Previsto.** El despliegue es opcional en el curso; se concretará tras la sesión de DevSecOps.
+> ⏳ **Previsto.** El despliegue es opcional en el curso. El proveedor y el dominio ya están
+> decididos; el resto se concretará tras la sesión de DevSecOps.
 
 ```mermaid
 flowchart LR
     DEV["git push"] --> CI["GitHub Actions<br/>lint · tipos · tests · E2E"]
     CI -->|main en verde| IMG["Imagen Docker<br/>backend + build del frontend"]
-    IMG --> PAAS["PaaS con contenedores<br/>(Render o Railway)"]
+    IMG --> PAAS["Render<br/>Web Service con Docker"]
+    USR["Dueño y comensal"] --> DNS["menuya.adamarquez.com<br/>CNAME en el DNS del hosting actual (cPanel)"]
+    DNS --> PAAS
     PAAS --> PG[("PostgreSQL gestionado")]
     PAAS --> S3[("Almacenamiento S3-compatible")]
     PAAS --> CL["API de Claude"]
@@ -351,6 +355,14 @@ flowchart LR
   como servicio del job) y el E2E con el extractor grabado. **La CI nunca llama a la API de Claude.**
 - **Producción:** un solo contenedor sirve la API y los estáticos del frontend; la clave de la API y
   la cadena de conexión van como secretos del proveedor, nunca en el repositorio.
+- **Por qué no el hosting actual:** `adamarquez.com` vive en un cPanel compartido que **no ejecuta
+  Node.js, no ofrece PostgreSQL (solo MySQL) y no da SSH** (revisado el 4 dic 2026). Se queda con lo
+  que ya hace bien: la landing y el DNS.
+- **Dominio:** en el *Zone Editor* de ese cPanel, un registro CNAME `menuya` que apunta al servicio
+  de Render; Render emite el certificado TLS. No hace falta pedir nada al proveedor del hosting.
+- **Mismo origen:** la SPA y la API salen de `menuya.adamarquez.com`, así que la cookie de sesión es
+  de primera parte. El CORS de [2.5](#25-seguridad) solo se usa en desarrollo, donde Vite corre en
+  otro puerto.
 
 ### **2.5. Seguridad**
 

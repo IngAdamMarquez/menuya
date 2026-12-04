@@ -23,7 +23,7 @@
 | Herramienta | Para qué |
 |---|---|
 | **Claude Code** (app de escritorio) | Todo el análisis y el diseño de esta entrega; la implementación y los tests más adelante |
-| **Claude in Chrome** (extensión del navegador) | Que el agente leyera las lecciones del proyecto final en la plataforma del curso |
+| **Claude in Chrome** (extensión del navegador) | Que el agente leyera las lecciones del proyecto final en la plataforma del curso y revisara qué permite mi hosting |
 | **`gh` CLI** | Que el agente leyera la plantilla y los ejemplos oficiales, y el repo de mi sitio web |
 
 **Modelos**
@@ -131,6 +131,20 @@ El agente lanzó un subagente revisor, sin el contexto de la conversación, con 
 *Resultado:* amarillo alto, con 3 bloqueantes. Qué encontró y qué se corrigió:
 [8. Criterio humano](#8-criterio-humano).
 
+**Prompt 3 — ¿Cabe en mi hosting?**
+
+> ahora la arquitectura puede cargarce en un hosting donde trabajamos cpanel?
+
+*Qué hizo la IA:* comprobó en npm que AdonisJS 7 exige Node 24 o superior, y me dio tres cosas que
+revisar en el cPanel: aplicaciones Node.js, PostgreSQL y terminal.
+
+> tengo cpanel abierto en chrome puedes revisar tu eso?
+
+*Qué hizo la IA:* con Claude in Chrome buscó esas herramientas en mi cPanel, sin cambiar nada. No hay
+aplicaciones Node.js, la base de datos es solo MySQL y no hay SSH. Propuso dejar el hosting para la
+landing y el DNS, y desplegar en Render bajo `menuya.adamarquez.com`
+([readme, 2.4](./readme.md#24-infraestructura-y-despliegue)).
+
 ---
 
 ## 3. Modelo de datos
@@ -186,6 +200,9 @@ Sin PR en la Entrega 1. A partir de la Entrega 2.
 - **Acepté recortar el alcance** para que el MVP quepa en ~50 h: sin modo «añadir» al importar (la
   carta importada **sustituye** el menú, con aviso), sin reordenar a mano y sin purga automática de
   archivos.
+- **Elegí dónde desplegar.** Mi hosting no ejecuta Node.js ni ofrece PostgreSQL. Antes que cambiar
+  de hosting o rehacer el modelo de datos para MySQL, preferí desplegar en Render con un subdominio
+  de mi dominio, que se configura sin esperar al soporte del hosting.
 
 **Lo que encontró la revisión adversarial** — la primera versión del readme sacó **amarillo alto**:
 3 fallos bloqueantes, 8 mejoras y 9 detalles. Se aplicaron todos. Los que más pesaban:
