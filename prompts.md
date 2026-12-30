@@ -13,6 +13,7 @@
 6. [Tickets de trabajo](#6-tickets-de-trabajo)
 7. [Pull requests](#7-pull-requests)
 8. [Criterio humano](#8-criterio-humano)
+9. [Implementación (Entrega 2)](#9-implementación-entrega-2)
 
 ---
 
@@ -31,6 +32,7 @@
 | Modelo | Dónde | Para qué |
 |---|---|---|
 | **Claude Opus 5.5** | Claude Code | Análisis, diseño, redacción del readme y revisión adversarial |
+| **Claude Opus 5.6** | Claude Code | Implementación de la Entrega 2: plan por semanas, esqueleto y tickets |
 | **`claude-opus-5-5`** | Dentro del producto, por la API | Extraer la carta de fotos o PDF con salida estructurada. Pasar a un modelo más barato será una decisión mía **solo si las evals muestran que la calidad se mantiene** |
 
 **Contexto avanzado**
@@ -220,3 +222,339 @@ Otros: color por defecto (`primary_color` era NOT NULL sin valor), errores con `
 `Retry-After`, cabecera CSRF y su `403`, `GET /menu-imports/{id}` para recuperar un borrador al
 recargar, `effort: "low"` con la latencia y el coste medidos en las evals, el límite por hora sin
 Redis, y dependencias entre tickets que formaban un círculo.
+
+---
+
+## 9. Implementación (Entrega 2)
+
+**Plan por semanas**
+
+Antes de crear ningún archivo, el agente comprobó qué había instalado, leyó la documentación oficial de
+AdonisJS, Vite y shadcn/ui, y me presentó un plan semana a semana siguiendo las dependencias de la
+[sección 6 del readme](./readme.md#6-tickets-de-trabajo). Encontró tres cosas que el backlog no resolvía:
+
+- Faltaba un ticket para crear el proyecto. Se añadió **`MY-OPS-00`** antes de todos los demás.
+- `dishCount` está en MY-BE-01, pero la tabla de platillos nace después, en MY-DB-03: pasa a MY-BE-04.
+- El criterio de la HU1 sobre cómo se ven los datos en el menú público no se puede comprobar completo
+  hasta la HU5.
+
+> Sí, empieza
+
+**MY-OPS-00 — Esqueleto**
+
+*Qué hizo la IA:* creó `backend/` y `frontend/` con las herramientas oficiales y las adaptó al readme:
+PostgreSQL 17 en vez del SQLite de la plantilla, con una base aparte para los tests; protección CSRF
+activada, que la plantilla trae apagada; CORS solo para el frontend propio, cuando la plantilla acepta
+cualquier origen en desarrollo; y un único `.env` en la raíz. Quitó el código de ejemplo de la plantilla.
+
+**MY-DB-01 — Test primero**
+
+*Qué hizo la IA:* escribió los tests de `users` y `restaurants` a partir de la
+[sección 3.2 del readme](./readme.md#32-descripción-de-entidades-principales) y me los enseñó fallando,
+antes de crear las tablas.
+
+> Sí, adelante
+
+Con mi visto bueno a los tests, creó las dos migraciones y los modelos. Por el camino salieron dos
+cosas que no estaban previstas:
+
+- PostgreSQL entrega los `bigint` como texto, y la API promete los `id` como enteros. El agente añadió
+  un test que lo demostraba, lo vio fallar y lo arregló en la conexión, para todas las tablas.
+- La comprobación de tipos fallaba por **Tuyau**, una herramienta de la plantilla de AdonisJS que genera
+  un archivo roto cuando no hay rutas. No está en el stack del readme, así que se quitó.
+
+**MY-BE-01 — Registro, sesión y datos del restaurante**
+
+> Sí, sigue
+
+*Qué hizo la IA:* escribió 38 casos de test a partir de la HU1 y me los enseñó fallando, junto con cuatro
+reglas que el readme no fijaba:
+
+- Con la dirección ya fijada, un cambio de nombre y dirección a la vez no guarda ninguno de los dos.
+- Elegir a mano una dirección ocupada da error; el sufijo automático es solo para el registro.
+- Un nombre sin letras ni números da la dirección `menu`.
+- Las credenciales erróneas responden `401 invalid_credentials`.
+
+> Sí, adelante
+
+Los 65 tests del backend pasaron a la primera. Para comprobar que protegen de verdad, el agente rompió
+a propósito el código que resuelve los registros simultáneos: el test falló, y volvió a pasar al
+restaurarlo. Después recorrió la API arrancada con cookies reales, como hará el navegador.
+
+**MY-FE-00 — Tokens y catálogo de componentes**
+
+> Sí, sigue
+
+*Qué hizo la IA:* sacó los colores de mi demostración, los definió como *tokens* e instaló los
+componentes de shadcn/ui con su CLI. Escribió dos comprobaciones que fallan solas: ningún color escrito a
+mano fuera de los *tokens*, y todos los textos con el contraste recomendado (4,5). Midió que el blanco
+sobre el naranja de la demostración se queda en 2,84 y me preparó tres opciones de botón en capturas.
+
+Dos errores suyos que encontró al comprobar:
+
+- El test fallaba, pero por otro motivo: en las pruebas el CSS llegaba vacío. Lo arregló y volvió a
+  comprobar que detectaba el blanco sobre naranja.
+- En la primera captura los campos salían grises: los componentes seguían el modo oscuro de mi equipo.
+
+> A, texto oscuro
+
+*Mi decisión:* conservar el naranja de la marca con texto oscuro (contraste 6,0), en vez de oscurecer el
+naranja o dejar el blanco de la demostración.
+
+**MY-FE-01 — Registro, entrada y datos del restaurante**
+
+*Qué hizo la IA:* escribió 21 casos de test que usan la aplicación como el dueño (escribir, pulsar, leer
+el aviso) y me los enseñó fallando. Sustituyen la red, no el código: así se prueba también el envío de la
+sesión y de la cabecera CSRF.
+
+> Sí, adelante
+
+Con mi visto bueno escribió las pantallas. Después las recorrió en el navegador con el servidor y la base
+reales, en computadora y a 375 px: registro con errores, registro correcto, cambio de color, recarga,
+salida, clave errónea y entrada. Al verlas ajustó dos detalles que los tests no detectan: el selector de
+color parecía otro botón, y la ayuda de la contraseña repetía el error.
+
+La **vista previa** de la cabecera del menú fue propuesta suya; no estaba en el ticket y la acepté.
+
+> Sí, sigue con HU3
+
+Con esto di por buenas las pantallas de la HU1, después de verlas en capturas de computadora y celular.
+
+**MY-DB-03 — Tablas `categories` y `dishes`**
+
+*Qué hizo la IA:* escribió 26 casos de test contra PostgreSQL y comprobó que fallaban porque faltaban las
+tablas y los modelos, no por otro motivo. Uno exige que *Jalapeños* y *JALAPEÑOS* sean la misma categoría:
+antes de confiar en ello comprobó que la base convierte bien la ñ y los acentos.
+
+> Sí, adelante
+
+Los 91 tests pasaron. El agente deshizo y rehízo la migración con datos dentro: las cuentas se
+conservaron.
+
+**MY-BE-04 — Crear, editar y borrar categorías y platillos**
+
+*Qué hizo la IA:* escribió 39 casos de test nuevos y amplió dos que ya existían, para que el restaurante
+diga cuántos platillos tiene. Me avisó de que cinco pasaban antes de tiempo: esperan un «no existe» y la
+ruta aún no existía, así que no demostraban nada todavía.
+
+> Sí, adelante
+
+Al primer intento los tests se quedaron parados. El error era del agente: guardaba el platillo por una
+conexión distinta de la que tenía bloqueada su categoría, y se esperaban la una a la otra sin fin. Lo
+encontró mirando qué consultas seguían abiertas en PostgreSQL y lo corrigió. Pasaron los 130 tests.
+
+Después quitó a propósito las protecciones que separan un restaurante de otro: fallaron 7 tests,
+incluidos los que antes pasaban por casualidad. Las restauró.
+
+**MY-FE-03 — Editor del menú**
+
+*Qué hizo la IA:* escribió 32 casos de test: 15 usan la pantalla como el dueño y 17 comprueban que un
+precio escrito en pesos llega exacto en centavos.
+
+> Sí, adelante
+
+La pantalla pasó los tests y después la recorrió en el navegador con el servidor real. Ahí encontró dos
+cosas que los tests no veían:
+
+- Una barra de desplazamiento suelta junto a las pestañas.
+- El texto rojo de «Borrar» tenía un contraste de 3,9, por debajo del 4,5 fijado en MY-FE-00. La
+  comprobación de colores no contemplaba ese fondo rosado: añadió el caso, lo vio fallar y oscureció el
+  rojo.
+
+> Sí, sigue con HU2
+
+Di por buena la pantalla «Mi menú» y acepté cambiar el orden del plan: la carga de la carta (HU2) va
+antes que publicar (HU4), porque es la parte más grande y con más dudas.
+
+**MY-DB-02 — Tablas de importación de la carta**
+
+*Qué hizo la IA:* escribió 44 casos de test: 16 sobre la forma del borrador que se le exigirá a la IA y 28
+contra PostgreSQL. Fallaron todos porque faltaban las tablas y el tipo del borrador.
+
+> Sí, adelante
+
+*Resultado:* 174 tests en verde (44 nuevos). Migrar y revertir se probó con datos dentro: los platillos
+se conservan.
+
+**MY-BE-02 — Subir la carta y pedir el borrador**
+
+*Qué hizo la IA:* antes de escribir los tests consultó la documentación de Claude y de su librería. De ahí
+salieron tres casos que el ticket no tenía: el tiempo máximo de 90 s cuenta también los reintentos
+automáticos, el tamaño máximo de una foto depende de dos topes y no solo del lado mayor, y las fotos
+del celular pueden llegar giradas. Escribió 40 casos de test: 28 del endpoint contra PostgreSQL y 12
+del adaptador real con la red sustituida, sin llamar a la API. Fallaron todos porque faltaba el código.
+
+*Propuestas que no estaban en el readme:* si la importación falla, las fotos se borran; dos peticiones
+a la vez no pueden pasarse del límite de 10 por hora.
+
+> Sí, adelante
+
+Acepté las dos propuestas.
+
+*Resultado:* 216 tests en verde. Antes del código se añadieron dos tests más: la clave de la API no puede
+aparecer en un error, y una carta con fondo transparente se manda sobre blanco. Los tests encontraron un
+defecto: la librería de imágenes dejaba la foto abierta y en Windows no se habría podido borrar. Después
+se probó con el servidor en marcha: dos fotos, un programa disfrazado de foto, un envío de 50 MB y la
+undécima carta de la hora.
+
+*Pendiente:* la respuesta grabada es inventada; se cambiará por una real al medir las cartas de `evals/`.
+
+**MY-BE-03 — Recuperar, confirmar y descartar el borrador**
+
+*Qué hizo la IA:* escribió 27 casos de test contra PostgreSQL. Además de los del ticket, tres cubren lo
+que puede salir mal al sustituir un menú entero: que la base falle a la mitad, que lleguen dos clics a la
+vez y que se confirmen dos cartas al mismo tiempo. Fallaron todos porque faltaban las tres rutas; los 216
+anteriores siguieron en verde.
+
+*Propuesta que no estaba en el readme:* un borrador ya confirmado o descartado tampoco se puede
+descartar (el readme solo lo decía para confirmar).
+
+> Sí, adelante
+
+Acepté la propuesta.
+
+*Resultado:* 246 tests en verde. Antes del código se añadió un test más: si una foto no se puede borrar
+del disco, el menú se confirma igual. Después quitó a propósito cada protección (de quién es el borrador,
+el bloqueo entre dos peticiones, el todo o nada, el estado, el plazo de 5 minutos) y en cada caso falló al
+menos un test.
+
+Al probarlo con el servidor en marcha apareció un defecto de MY-BE-02 que los tests no veían: en Windows
+no se podía guardar ninguna foto si la carpeta de las cartas se configuraba con una ruta completa. Lo
+reprodujo con un test y lo corrigió.
+
+**MY-FE-02 — Cargar y revisar la carta**
+
+> Sí, sigue
+
+*Qué hizo la IA:* como esta pantalla no estaba en las maquetas, dibujó un boceto en tamaño de celular
+antes de programarla. Escribió 31 casos de test que usan la aplicación como el dueño: 13 para subir la
+carta y esperar, y 18 para revisarla y confirmarla. Fallaron todos porque la pantalla no existía; los 83
+anteriores siguieron en verde.
+
+*Propuestas que no estaban en el readme:* un botón «Está bien» para marcar cada platillo dudoso como
+revisado, y que al recargar la página vuelvan también las correcciones, no solo lo que leyó la IA.
+
+> Sí, adelante
+
+Acepté el boceto y las dos propuestas.
+
+*Resultado:* 120 tests en verde y la HU2 terminada. Al programar aparecieron cuatro casos que los tests no
+cubrían: un precio a medio escribir («185.»), una categoría sin nombre, encontrar el platillo que falta en
+una carta larga e irse a otra pantalla mientras la IA lee. Aquí el orden no fue el debido: por un error de
+la IA esos cuatro tests se guardaron después del código, y lo comprobó quitando cada protección para ver
+fallar el suyo.
+
+Al recorrerla con el servidor en marcha, a tamaño de celular, apareció un defecto que los tests no veían:
+al abrir la revisión, el cursor saltaba al primer precio vacío y en un celular abriría el teclado encima de
+la carta. Lo reprodujo con un test y lo corrigió. También probó un precio que rechaza el servidor, recargar
+a media corrección, sustituir, descartar, fotos de 28 MB en total, el límite de 10 cartas por hora y una
+carta de 300 platillos.
+
+**MY-BE-05 — Publicar, retirar y fijar la dirección**
+
+> Sí, sigue con HU4
+
+*Qué hizo la IA:* escribió 16 casos de test contra PostgreSQL: publicar, retirar, volver a publicar con la
+misma dirección, no publicar un menú vacío y quién puede hacerlo. Dos cubren publicar justo mientras se
+cambia la dirección: si eso se cruzara, el QR impreso apuntaría a otro sitio. Fallaron 15 porque faltaban
+las dos rutas; el otro ya pasaba, porque el bloqueo al cambiar la dirección se hizo en MY-BE-01. Los 246
+anteriores siguieron en verde.
+
+*Lo que el readme no decía:* un menú con todo agotado sí se puede publicar, y uno publicado al que se le
+borran todos los platillos sigue publicado hasta que el dueño lo retire.
+
+> Sí, adelante
+
+Acepté las dos propuestas.
+
+*Resultado:* 262 tests en verde. Publicar y cambiar los datos del restaurante usan ahora el mismo bloqueo,
+escrito una sola vez. Después quitó a propósito seis protecciones y en cada caso falló al menos un test.
+Con el servidor en marcha cruzó 60 veces una publicación con un cambio de dirección: la dirección
+publicada y la guardada coincidieron siempre.
+
+**MY-FE-04 — Pantalla «Compartir»**
+
+> Sí, sigue
+
+*Qué hizo la IA:* dibujó un boceto a 360 px con los cuatro estados (sin publicar, vacío, publicado y
+retirado) y escribió 18 tests que fallan porque la pantalla no existe; los 120 anteriores siguen en verde.
+Los tests leen el QR con un lector de verdad (`jsqr`), como haría un celular: comprobar solo que sale una
+imagen no habría detectado un QR que lleva a otro sitio.
+
+*Lo que apareció al dibujarlo:* con cuatro secciones, el menú del panel ya no cabía en un celular. La
+propuesta es poner iconos con el nombre debajo.
+
+> Sí, adelante
+
+Acepté el boceto y las tres propuestas: iconos en el menú del panel, publicar sin ventana de confirmación y
+aviso si el menú publicado se queda vacío.
+
+*Resultado:* 138 tests del panel en verde y recorrido en el navegador a 320 y 360 px y en la computadora.
+El QR que dibuja el navegador se leyó con un lector y lleva a la liga exacta, también con la dirección más
+larga permitida. Con esto termina la HU4 en el panel; la liga abrirá el menú cuando esté la HU5.
+
+*Lo que encontró al probar:*
+- Si el navegador no deja copiar, el aviso pedía mantener presionada la liga, pero flotaba encima de ella y
+  desaparecía a los pocos segundos. Ahora queda fijo debajo del botón.
+- Un test veía el aviso del test anterior, porque los avisos se guardan fuera de la pantalla. Ahora se
+  limpian después de cada test.
+
+**MY-BE-06 — El menú público**
+
+> Sí, sigue
+
+*Qué hizo la IA:* escribió 14 casos de test para `GET /public/menus/{slug}`. Fallan 9 porque la ruta no
+existe; los otros 5 esperan un 404 y ya pasan por esa misma razón, así que hay que volver a comprobarlos
+con el código escrito. Los 262 anteriores siguieron en verde.
+
+*Lo que encontró antes de escribirlos:* todas las rutas dejaban dos cookies (la sesión y la protección de
+formularios), y el readme promete que el menú público no usa ninguna. Quedó como test.
+
+*Lo que el readme no decía:* las categorías sin platillos no se enseñan, y una dirección inventada responde
+igual que un menú sin publicar, para no dar pistas de qué restaurantes existen.
+
+> Sí, adelante
+
+Acepté las dos propuestas.
+
+*Resultado:* 277 tests en verde (los 14 previstos y uno más). La sesión y la protección de formularios se
+aplican ahora solo a las rutas que las usan, así que el menú público no deja cookies. Con 300 platillos
+responde en unos 20 ms. También rompió a propósito siete protecciones y todas las detectó algún test.
+
+*Lo que encontró al probar con el servidor en marcha:* abriendo la liga sin parar mientras se sustituía el
+menú, 15 de 4,201 visitas lo vieron vacío, porque las categorías y los platillos se leían en momentos
+distintos. Escribió un test que lo reproduce siempre y lo arregló leyendo todo en un mismo instante de la
+base. Al repetir la prueba, las 2,848 visitas vieron el menú entero.
+
+**MY-FE-05 — El menú que ve el comensal**
+
+> en donde lo publicaste?
+
+La IA decía «menú publicado» por la función de la aplicación, y yo entendí que ya estaba en internet. Aclaró
+que todo sigue en mi equipo y qué falta para subirlo.
+
+> Sí, sigue con la pantalla del comensal
+
+*Qué hizo la IA:* dibujó un boceto a partir de la maqueta y escribió 10 tests que fallan porque la pantalla
+no existe; los 138 anteriores siguen en verde.
+
+*Lo que cambió respecto a la maqueta:* la maqueta pone texto blanco sobre el color del restaurante, y con un
+color claro no se leería. Propuso la misma cabecera de la vista previa de «Mi restaurante», donde el color
+decora y nunca lleva texto encima. Fotos, buscador y pedidos no están en el MVP.
+
+> Sí, adelante
+
+*Qué hizo la IA:* programó la pantalla del comensal (`/m/{slug}`) y el botón «Ver mi menú» de «Compartir»:
+148 tests en verde. La ruta queda fuera de la sesión del dueño; así la visita hace una sola petición a la API
+y no deja cookies.
+
+*Lo que encontró al probarla en el navegador, que los tests no veían:*
+
+- Bajo los botones de categoría asomaba una barra de desplazamiento gris. En pantallas táctiles ya no se
+  dibuja; con ratón queda fina, porque ahí hace falta para llegar a las últimas.
+- Su primera medición del filtro daba 0 ms: paraba el reloj antes de que la pantalla cambiara. La repitió
+  esperando el cambio, y con 300 platillos son de 3 a 34 ms en este equipo.
+
+*Un tropiezo:* para saber si los tests sirven, rompe el código a propósito y mira que alguno falle. El guion se
+quedó sin tiempo y dejó un archivo roto. Lo detectó al comparar con las huellas tomadas antes, lo restauró y
+repitió lo que faltaba con una copia de respaldo: 11 roturas, 11 detectadas.
