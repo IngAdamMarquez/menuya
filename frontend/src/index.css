@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/inter';
+
+/* MenuYa solo tiene tema claro. Sin esta línea, los componentes seguirían el modo oscuro del equipo. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Los únicos colores de MenuYa: el resto del código usa estos nombres (tokens.test.ts lo vigila).
+ * Parten de la demostración del producto. --brand es el color de cada restaurante: el menú público
+ * lo cambia por el suyo.
+ */
+:root {
+  --brand: #FF6B35;
+
+  --background: #F9FAFB;
+  --foreground: #1A1A2E;
+  --card: #FFFFFF;
+  --card-foreground: #1A1A2E;
+  --popover: #FFFFFF;
+  --popover-foreground: #1A1A2E;
+
+  --primary: #FF6B35;
+  --primary-foreground: #1A1A2E;
+  --secondary: #F3F4F6;
+  --secondary-foreground: #1A1A2E;
+  --accent: #FEF0E8;
+  --accent-foreground: #1A1A2E;
+  --muted: #F3F4F6;
+  --muted-foreground: #5A6070;
+  --link: #C2410C;
+
+  --warning: #FEF3C7;
+  --warning-foreground: #92400E;
+  --success: #D1FAE5;
+  --success-foreground: #065F46;
+  --destructive: #B01919;
+
+  --border: #E5E7EB;
+  --input: #D1D5DB;
+  --ring: #C2410C;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-brand: var(--brand);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-link: var(--link);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
