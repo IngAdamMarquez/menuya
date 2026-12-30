@@ -28,6 +28,10 @@ export default await Env.create(new URL('../../', import.meta.url), {
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.secret(),
   DB_DATABASE: Env.schema.string(),
+  // Conexión cifrada, para una base de datos que está fuera de este equipo.
+  DB_SSL: Env.schema.boolean.optional(),
+  // El servidor pone las tablas al día al arrancar. En desarrollo se hace a mano.
+  MIGRATE_ON_START: Env.schema.boolean.optional(),
 
   // Lectura de cartas: `fake` responde un borrador grabado; `claude` llama a la IA y cuesta dinero.
   MENU_EXTRACTOR: Env.schema.enum(['claude', 'fake'] as const),
@@ -35,4 +39,7 @@ export default await Env.create(new URL('../../', import.meta.url), {
 
   // Carpeta de las cartas subidas. Una ruta relativa parte de la raíz del backend.
   UPLOADS_DIR: Env.schema.string.optional(),
+
+  // Pantallas compiladas que entrega este servidor. Solo en producción: en desarrollo están en Vite.
+  WEB_DIR: Env.schema.string.optional(),
 })

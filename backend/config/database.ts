@@ -21,7 +21,11 @@ const dbConfig = defineConfig({
         user: env.get('DB_USER'),
         password: env.get('DB_PASSWORD').release(),
         database: env.get('DB_DATABASE'),
+        // Con `true` también comprueba que el certificado es de quien dice ser.
+        ssl: env.get('DB_SSL', false),
       },
+      // Sin conexiones de reserva: una base de datos gestionada las corta cuando se duerme.
+      pool: { min: 0, max: 10 },
       migrations: {
         naturalSort: true,
         paths: ['database/migrations'],

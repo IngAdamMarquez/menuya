@@ -1,0 +1,31 @@
+# Lo que Render crea al conectar este repositorio. Los valores secretos se escriben en su panel,
+# nunca aquí: los marcados con `sync: false` los pregunta la primera vez.
+services:
+  - type: web
+    name: menuya
+    runtime: docker
+    plan: free
+    region: ohio
+    healthCheckPath: /
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        value: https://menuya.adamarquez.com
+      # Base de datos en Neon, en la misma región (AWS US East, Ohio).
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: '5432'
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_SSL
+        value: 'true'
+      # `fake` devuelve una carta de ejemplo. Con `claude` cada carta cuesta dinero y hace falta
+      # añadir ANTHROPIC_API_KEY desde el panel.
+      - key: MENU_EXTRACTOR
+        value: fake

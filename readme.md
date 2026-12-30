@@ -165,7 +165,7 @@ puede recorrer el flujo completo **sin clave de API y sin coste**.
 | **Diseño** | Arquitectura, modelo de datos, API, historias y tickets, a partir de las maquetas; revisión adversarial de la coherencia entre ellos | ✅ Hecho |
 | **Implementación** | Claude Code con `CLAUDE.md` del repo, un cambio por ticket | ⏳ Entrega 2 |
 | **Pruebas** | TDD: el test que falla como especificación para el agente; E2E con Playwright | ⏳ Entrega 2 |
-| **Despliegue** | El agente revisó en el navegador si mi hosting actual (cPanel) podía alojar el MVP: no puede, así que solo aportará el DNS ([2.4](#24-infraestructura-y-despliegue)). Después, CI en GitHub Actions y `Dockerfile` asistidos | 🟡 Hosting revisado · resto en la Entrega final |
+| **Despliegue** | El agente revisó en el navegador si mi hosting actual (cPanel) podía alojar el MVP: no puede, así que solo aportará el DNS ([2.4](#24-infraestructura-y-despliegue)). Para la aplicación, el agente comparó Render y Neon con mi hosting y preparó el contenedor. Falta la CI en GitHub Actions | 🟡 Contenedor listo · CI y despliegue pendientes |
 | **Mantenimiento** | **Evals de la extracción** con cartas de prueba, para medir cada cambio de prompt o de modelo | ⏳ Entrega final |
 
 Y además **dentro del producto**: la extracción de la carta es una llamada a un LLM con salida
@@ -198,7 +198,7 @@ flowchart LR
     end
 
     DB[("PostgreSQL 17")]
-    FILES[("Archivos subidos<br/>disco local · S3 en prod")]
+    FILES[("Archivos subidos<br/>carpeta temporal del servidor")]
     LLM["API de Claude<br/>claude-opus-5-5"]
 
     OWN --> PANEL
@@ -335,8 +335,8 @@ menuya/
 
 ### **2.4. Infraestructura y despliegue**
 
-> ⏳ **Previsto.** El despliegue es opcional en el curso. El proveedor y el dominio ya están
-> decididos; el resto se concretará tras la sesión de DevSecOps.
+> 🟡 **Preparado, sin desplegar.** El despliegue es opcional en el curso. El contenedor ya está escrito
+> (MY-OPS-02); faltan las cuentas de Render y Neon, el dominio y la CI.
 
 ```mermaid
 flowchart LR
@@ -345,16 +345,20 @@ flowchart LR
     IMG --> PAAS["Render<br/>Web Service con Docker"]
     USR["Dueño y comensal"] --> DNS["menuya.adamarquez.com<br/>CNAME en el DNS del hosting actual (cPanel)"]
     DNS --> PAAS
-    PAAS --> PG[("PostgreSQL gestionado")]
-    PAAS --> S3[("Almacenamiento S3-compatible")]
+    PAAS --> PG[("PostgreSQL en Neon<br/>conexión cifrada")]
     PAAS --> CL["API de Claude"]
 ```
 
 - **Local:** `compose.yaml` levanta PostgreSQL; backend y frontend corren con sus servidores de desarrollo.
 - **CI:** cada PR pasa lint, comprobación de tipos, tests unitarios y de integración (con PostgreSQL
   como servicio del job) y el E2E con el extractor grabado. **La CI nunca llama a la API de Claude.**
-- **Producción:** un solo contenedor sirve la API y los estáticos del frontend; la clave de la API y
-  la cadena de conexión van como secretos del proveedor, nunca en el repositorio.
+- **Producción:** un solo contenedor (`Dockerfile`) sirve la API y los estáticos del frontend, y pone al
+  día las tablas al arrancar. `render.yaml` describe el servicio; la clave de la API y los datos de
+  conexión van como secretos del proveedor, nunca en el repositorio.
+- **Por qué Neon para la base de datos:** el PostgreSQL gratuito de Render caduca a los 30 días. El de
+  Neon no caduca, pero se duerme sin uso y corta las conexiones: el servidor las vuelve a abrir.
+- **Sin almacén de archivos:** se había previsto uno compatible con S3, pero las cartas solo hacen falta
+  mientras la IA las lee. Van a una carpeta temporal, y perderlas al reiniciar no afecta al menú.
 - **Por qué no el hosting actual:** `adamarquez.com` vive en un cPanel compartido que **no ejecuta
   Node.js, no ofrece PostgreSQL (solo MySQL) y no da SSH** (revisado el 4 dic 2026). Se queda con lo
   que ya hace bien: la landing y el DNS.
@@ -857,8 +861,8 @@ X-XSRF-TOKEN: …
 ## 5. Historias de Usuario
 
 Una por funcionalidad imprescindible. Las horas salen de sumar los tickets de cada historia
-([sección 6](#6-tickets-de-trabajo)): **39 h** en las historias, **9,5 h** en trabajo transversal
-(semillas, *tokens*, E2E, evals y CI) y ~1,5 h de documentación final: **~50 h** en total.
+([sección 6](#6-tickets-de-trabajo)): **39 h** en las historias, **12,5 h** en trabajo transversal
+(semillas, *tokens*, E2E, evals, CI y despliegue) y ~1,5 h de documentación final: **~53 h** en total.
 
 **Historia de Usuario 1 — Registrar mi restaurante** · F1 · Prioridad: alta · Estimación: 7 h
 
@@ -983,8 +987,8 @@ Una por funcionalidad imprescindible. Las horas salen de sumar los tickets de ca
 | HU3 | MY-DB-03 · `categories`, `dishes` · 1,5 h | MY-BE-04 · CRUD y disponibilidad · 3 h | MY-FE-03 · editor del menú · 3,5 h | 8 |
 | HU4 | — | MY-BE-05 · publicar, retirar, fijar el `slug` · 1,5 h | MY-FE-04 · compartir: liga y QR · 1,5 h | 3 |
 | HU5 | — | MY-BE-06 · `GET /public/menus/{slug}` · 1 h | MY-FE-05 · menú público · 3 h | 4 |
-| Transversal | MY-DB-04 · semillas · 1 h | MY-QA-01 · E2E · 3 h<br/>MY-QA-02 · evals de la extracción · 2 h<br/>MY-OPS-01 · CI · 2 h | MY-FE-00 · *tokens* y catálogo shadcn · 1,5 h | 9,5 |
-| | | | **Total** | **48,5** |
+| Transversal | MY-DB-04 · semillas · 1 h | MY-QA-01 · E2E · 3 h<br/>MY-QA-02 · evals de la extracción · 2 h<br/>MY-OPS-01 · CI · 2 h<br/>MY-OPS-02 · despliegue en Render y Neon · 3 h | MY-FE-00 · *tokens* y catálogo shadcn · 1,5 h | 12,5 |
+| | | | **Total** | **51,5** |
 
 **Orden de dependencias:** DB-01 → DB-03 → DB-02 · BE-01 → BE-02 → BE-03 · DB-03 + BE-01 → BE-04 →
 BE-05 · DB-03 → BE-06 · cada FE detrás de su BE (FE-02 detrás de BE-01, BE-02 y BE-03) · FE-00

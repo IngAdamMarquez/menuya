@@ -1,0 +1,11 @@
+# Lo que nunca debe entrar en la imagen: secretos, historial y lo que se genera al construirla.
+**/.env
+**/.env.*
+.git
+.claude
+**/node_modules
+**/dist
+**/build
+**/tmp
+**/coverage
+backend/storage

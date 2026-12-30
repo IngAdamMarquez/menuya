@@ -570,3 +570,34 @@ instala, compila y pasa los tests sin depender de lo que hay en mi computadora.
 *Lo que aprendió al consultar los precios:* la base de datos gratuita de Render caduca a los 30 días, antes de
 la entrega final. Propuso Neon para la base de datos y Render para la aplicación. También vio que no hace falta
 el almacén de archivos que preveía el readme: las fotos solo se usan mientras se lee la carta.
+
+> para que se usa render y neon?
+
+> mmmm pero no para eso tengo neubox?
+
+La IA había propuesto Render y Neon sin explicar para qué sirve cada uno. Al comparar quedó claro: mi plan de
+Neubox no ejecuta Node.js ni tiene PostgreSQL, y un VPS suyo cuesta más y tendría que mantenerlo yo.
+
+> Sí, así
+
+Decidido: la aplicación en Render, la base de datos en Neon y Neubox solo para la dirección.
+
+**MY-OPS-02 — Poner MenuYa en internet** (ticket nuevo, no estaba en el readme)
+
+*Qué hizo la IA:* leyó las condiciones de los dos servicios antes de escribir los tests, y de ahí salieron dos
+requisitos que no habíamos previsto: en el plan gratis las tablas se crean al arrancar, y Neon corta las
+conexiones cuando se duerme. Son 20 tests: 9 fallan porque el servidor aún no entrega las pantallas y 11 ya
+pasan, porque vigilan que lo que funciona hoy no se rompa.
+
+> Sí, adelante
+
+*Qué hizo la IA:* el servidor entrega ya las pantallas y la API, con conexión cifrada a la base de datos, un
+`Dockerfile` y un `render.yaml` sin ningún valor secreto. Actualizó el readme: ticket nuevo, Neon en lugar del
+PostgreSQL de Render, y sin almacén de archivos.
+
+*Lo que encontró al ensayar el contenedor en mi equipo con los límites del plan gratis:*
+
+- No se construía: había excluido los tests del paquete, y un archivo de arranque del framework los menciona.
+- Tardaba 47 segundos en despertar. La mitad se iba en encender un programa aparte solo para revisar las tablas;
+  ahora lo hace el propio servidor y quedó en unos 25. Probó otra mejora, apenas aportaba y no la dejó.
+- Con un certificado falso o sin cifrado, el servidor se niega a conectar, que es lo que debe pasar.
