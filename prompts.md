@@ -558,3 +558,15 @@ y no deja cookies.
 *Un tropiezo:* para saber si los tests sirven, rompe el código a propósito y mira que alguno falle. El guion se
 quedó sin tiempo y dejó un archivo roto. Lo detectó al comparar con las huellas tomadas antes, lo restauró y
 repitió lo que faltaba con una copia de respaldo: 11 roturas, 11 detectadas.
+
+**Preparar la subida a internet**
+
+> Sí, empieza
+
+*Qué hizo la IA, antes de subir nada:* revisó los 206 archivos en busca de claves, datos personales y rutas de
+mi equipo (ninguno), creó la rama `feature/entrega-2-ajmr` y la clonó en una carpeta vacía para comprobar que se
+instala, compila y pasa los tests sin depender de lo que hay en mi computadora.
+
+*Lo que aprendió al consultar los precios:* la base de datos gratuita de Render caduca a los 30 días, antes de
+la entrega final. Propuso Neon para la base de datos y Render para la aplicación. También vio que no hace falta
+el almacén de archivos que preveía el readme: las fotos solo se usan mientras se lee la carta.
