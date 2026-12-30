@@ -1,0 +1,29 @@
+# PostgreSQL 17 para desarrollo y tests.
+# Un solo servidor con dos bases: la de desarrollo y la de tests, que se vacía entre pruebas.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?Copia .env.example a .env y rellena DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copia .env.example a .env y rellena DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE:?Copia .env.example a .env y rellena DB_DATABASE}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    configs:
+      - source: crear-base-de-tests
+        target: /docker-entrypoint-initdb.d/crear-base-de-tests.sql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+configs:
+  crear-base-de-tests:
+    content: |
+      CREATE DATABASE menuya_test;
+
+volumes:
+  db-data:
